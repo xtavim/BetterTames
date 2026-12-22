@@ -10,5 +10,11 @@ namespace BetterTames.Scripts.CatchUp
         {
             CatchUp.OnRespawn(__instance);
         }
+
+        [HarmonyPostfix, HarmonyPatch(typeof(Game), "Start")]
+        private static void Game_Start_Postfix()
+        {
+            CatchUp.OnWorldStart();
+        }
     }
 }

@@ -1,6 +1,6 @@
 # BetterTames
 
-A taming overhaul. Tames recover instead of dying, come with you through portals and into dungeons, teleport back to you when they get lost, gain stars from kills and eat from your chests. Adds follow/stay all keys, taming, breeding and growth timers, and settings for taming time, growth time and breeding. Works with every tameable creature, modded ones included, and syncs with ServerSync.
+A taming overhaul. Tames recover instead of dying, come with you through portals and into dungeons, teleport back to you when they get lost, gain stars from kills and eat from your chests. Adds follow/stay all keys, taming, breeding and growth timers, and settings for taming time, growth time and breeding. Works with tameable creatures, including most modded ones, and syncs with ServerSync.
 
 ## Features
 
@@ -9,9 +9,16 @@ A taming overhaul. Tames recover instead of dying, come with you through portals
 - A tame that would die lies down and recovers instead **[Configurable]**
 - It gets up at full health after 60 seconds **[Configurable]**
 - While recovering it takes no damage, enemies ignore it, and it doesn't eat or breed
-- A butcher knife still kills it
+- A butcher knife still kills it, and finishes off a recovering tame in one hit
 - **Left Alt + E** turns protection on or off for the tame you are looking at **[Configurable]**
+- With the mod on the server, protected tames can't be killed by players without the mod, or while no one with the mod is around
+- Every tame has an owner: whoever tamed it, or the first player it follows. Only the owner, the host and server admins can switch its protection
 - The name above its health bar is blue when protected, yellow while recovering
+
+### 🏠 Harmless
+
+- Tames can't damage what players built: buildings, boats, carts and crops **[Configurable]**
+- Boats no longer take damage from running into a tame, or hurt it
 
 ### ❤️ Healing
 
@@ -19,11 +26,12 @@ A taming overhaul. Tames recover instead of dying, come with you through portals
 
 ### 🌀 Teleport
 
-- A following tame teleports to you when it falls 30m behind **[Configurable]**
+- A following tame teleports to you when it falls 30m behind **[Configurable]**. It lands on the path you just walked, not in your way
+- While you are on a boat, tames land in the water beside or behind it, not on the deck. In the burning sea around the Ashlands they still land on deck
 - When you die, every tame that was following you teleports to where you respawn
 - **Left Alt + H** teleports every follower to you **[Configurable]**
 - Following tames come with you into dungeons and back out. Big tames, like lox, wait outside **[Configurable]**
-- Tames near you come through portals with you **[Configurable]**
+- Tames near you come through portals with you, also with the TargetPortal mod **[Configurable]**
 
 ### 🐺 Commands
 
@@ -42,6 +50,7 @@ A taming overhaul. Tames recover instead of dying, come with you through portals
 - Offspring grow up in 30 minutes **[Configurable]**
 - A newborn has a 25% chance to be one star above its parent, up to 2 stars **[Configurable]**
 - A recovering tame doesn't breed, and doesn't count as a partner
+- Tames that are following someone don't breed until told to stay **[Configurable]**. They don't eat either, unless they are hurt, since a hungry tame doesn't heal
 
 ### ⭐ Stars
 
@@ -54,7 +63,7 @@ A taming overhaul. Tames recover instead of dying, come with you through portals
 - Hungry tames eat from player-built chests within 10m when there is no food on the ground **[Configurable]**
 - Creatures you are taming do the same **[Configurable]**
 - Only eat from chests that hold nothing but food they eat **[Configurable]**
-- Dungeon and world chests are never touched
+- Dungeon and world chests are never touched, nor a chest another player has open
 
 ### ⏱️ Timers
 
@@ -82,6 +91,7 @@ Everything below can be changed in-game with Configuration Manager, or in `BepIn
 | --- | --- | --- |
 | Lock Configuration | On | Only server admins can change the settings |
 | Tames Fight Their Own Kind | On | Tames fight wild creatures of their own kind that are attacking |
+| Tames Damage Buildings | Off | Tames can damage buildings, boats, carts and crops made by players |
 
 ### Timers
 
@@ -106,6 +116,7 @@ Everything below can be changed in-game with Configuration Manager, or in `BepIn
 | Crowd Limit | 6 | Breeding stops when this many of the same kind are nearby |
 | Crowd Range | 10 | Meters the crowd limit counts |
 | Offspring Star Chance | 25 | Percent chance a newborn gets an extra star |
+| Breed While Following | **Off** | On lets tames breed while they follow someone |
 
 ### Commands
 
@@ -157,9 +168,14 @@ Everything below can be changed in-game with Configuration Manager, or in `BepIn
 ## Compatibility
 
 - Requires **BepInExPack Valheim 5.4.2350** or newer.
-- In multiplayer, every player should install it. A creature is run by the player nearest to it, and only gets these features if that player has the mod.
+- In multiplayer, every player should install it. Each creature is run by one nearby player's game, and only gets these features if that player has the mod.
+- When someone with the mod is near a tame, their game takes it over from players without the mod and it gets all the mod's features, unless someone without the mod is riding it. The same goes for an enemy their tame is fighting, so the kill can count for a star.
+- **Install it on the server too.** With the mod on the server, or on the player hosting, a protected tame can't die in the game of a player without the mod. To them it is a normal tame with a full health bar that never goes down and can't be butchered. Without it on the server, a tame can die for good when only players without the mod are near it.
+- If the server has the mod, its settings count for everyone. If it doesn't, each tame follows its owner's **Protect All Tames** and **Recovery Time**.
+- Works on tames from before the mod was installed.
+- Works with most mods that add or change creatures, as long as they follow Valheim's normal mechanics. Mods that replace how creatures behave, such as their AI, taming, breeding or damage, can break some features for those creatures.
 - Install it on the server to sync settings with ServerSync. The server's values win while **Lock Configuration** is on.
-- Safe to remove. Tames keep their stars, and everything else goes back to vanilla.
+- Safe to remove at any time. Tames keep their stars, and everything else goes back to vanilla the next time the world loads.
 
 ## Planned for 1.0
 

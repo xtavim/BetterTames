@@ -13,7 +13,7 @@ namespace BetterTames.Scripts.Protection
     {
         private static readonly int RecoverUntilKey = "BetterTames_RecoverUntil".GetStableHashCode();
 
-        // 0 = follow the Protect All Tames default, 1 = protected, -1 = not protected.
+        // 0 = follow the tame's owner's Protect All Tames setting, 1 = protected, -1 = not protected.
         private static readonly int ProtectionKey = "BetterTames_Protection".GetStableHashCode();
 
         private static readonly AccessTools.FieldRef<Character, ZNetView> NView =
@@ -60,6 +60,9 @@ namespace BetterTames.Scripts.Protection
 
         private static readonly Func<Player, bool> TakeInput =
             AccessTools.MethodDelegate<Func<Player, bool>>(AccessTools.Method(typeof(Player), "TakeInput"));
+
+        private const float TameUpdateInterval = 2f;
+        private static float lastTameUpdate;
 
         private static long Now => ZNet.instance.GetTime().Ticks;
 
@@ -145,15 +148,31 @@ namespace BetterTames.Scripts.Protection
             if (nview == null || !nview.IsValid() || !nview.IsOwner()) return false;
 
             var zdo = nview.GetZDO();
-            if (!IsProtected(zdo) || KilledWithButcherKnife(character)) return false;
+            if (!IsProtected(zdo) || IsButcherKnifeHit(LastHit(character))) return false;
 
-            zdo.Set(RecoverUntilKey, Now + TimeSpan.FromSeconds(Plugin.recoveryTime.Value).Ticks);
+            zdo.Set(RecoverUntilKey, Now + TimeSpan.FromSeconds(Ownership.Ownership.RecoverySeconds(zdo)).Ticks);
             SetHealth(character, 1f);
             Calm(monsterAI, character);
             Sleep(monsterAI);
             Downed.Add(character);
             DebugLog(character, monsterAI, "downed");
             return true;
+        }
+
+        // A recovering tame takes no damage, except from a butcher knife, which finishes it off. One hit is enough
+        // whatever its size: healing would undo the damage before a second one lands.
+        public static bool BlocksDamage(Character character, HitData hit)
+        {
+            if (!IsDowned(character)) return false;
+            if (!IsButcherKnifeHit(hit)) return true;
+
+            var nview = NView(character);
+            if (!nview.IsOwner()) return true;
+
+            nview.GetZDO().Set(RecoverUntilKey, 0L);
+            SetHealth(character, 1f);
+            Downed.Remove(character);
+            return false;
         }
 
         // Runs in place of vanilla's sleep update while recovering, which would otherwise wake the tame
@@ -192,7 +211,7 @@ namespace BetterTames.Scripts.Protection
                 return true;
             }
 
-            var total = TimeSpan.FromSeconds(Plugin.recoveryTime.Value).Ticks;
+            var total = TimeSpan.FromSeconds(Ownership.Ownership.RecoverySeconds(zdo)).Ticks;
             var healed = max * (1f - (float)(until - now) / total);
             if (healed > GetHealth(character)) SetHealth(character, healed);
             return true;
@@ -244,7 +263,11 @@ namespace BetterTames.Scripts.Protection
             var nview = NView(character);
             if (nview == null || !nview.IsValid()) return hoverText;
 
-            var state = IsProtected(nview.GetZDO()) ? "On" : "Off";
+            var zdo = nview.GetZDO();
+            var state = IsProtected(zdo) ? "On" : "Off";
+            if (Player.m_localPlayer != null && !Ownership.Ownership.CanManage(zdo, Player.m_localPlayer))
+                return hoverText + $"\nProtection: {state} (owner: {Ownership.Ownership.OwnerName(zdo)})";
+
             return hoverText + $"\n[<color=yellow><b>{KeyText(Plugin.toggleProtectionKey.Value)}</b></color>] Protection: {state}";
         }
 
@@ -323,9 +346,102 @@ namespace BetterTames.Scripts.Protection
                    tameable.TryGetComponent(out Character character) && character.IsTamed();
         }
 
+        // Everything that has to be kept up on the tames around us, whether our game runs them or not.
+        private static void UpdateTames(Player? localPlayer)
+        {
+            if (ZNet.instance == null || Time.time - lastTameUpdate < TameUpdateInterval) return;
+            lastTameUpdate = Time.time;
+
+            if (localPlayer != null) Ownership.Ownership.PublishSettings(localPlayer);
+
+            foreach (var character in Character.GetAllCharacters())
+            {
+                if (character.IsPlayer() || !character.TryGetComponent(out MonsterAI monsterAI)) continue;
+
+                var nview = NView(character);
+                if (nview == null || !nview.IsValid()) continue;
+
+                if (!character.IsTamed())
+                {
+                    if (localPlayer != null && !nview.IsOwner() && Feeding.Feeding.WantsChestFood(monsterAI))
+                        ClaimFromUnmodded(character);
+                    continue;
+                }
+
+                var zdo = nview.GetZDO();
+                Leveling.Leveling.SyncLevel(character, zdo);
+
+                if (nview.IsOwner())
+                {
+                    Ownership.Ownership.Refresh(zdo);
+                    Shield.Refresh(character, zdo);
+
+                    // Animals with another mod's AI may never reach the sleep update that normally does this.
+                    UpdateRecovery(monsterAI);
+                    if (localPlayer != null) Leveling.Leveling.ClaimTarget(character, monsterAI);
+                }
+                else if (localPlayer != null) TakeOver(character, nview);
+            }
+        }
+
+        // A tame run by a player without the mod doesn't lie down to recover, gain stars or eat from chests,
+        // and if the server doesn't have the mod either it can die there. So with someone who has the mod around,
+        // their game runs it.
+        private static void TakeOver(Character character, ZNetView nview)
+        {
+            if (character.TryGetComponent(out Tameable tameable))
+            {
+                // Taking a mount from under its rider would make it stop and then steer with lag.
+                if (tameable.HaveRider()) return;
+
+                // A summon has nothing to gain from the mod but protection.
+                if (tameable.m_unsummonDistance > 0f && !IsProtected(nview.GetZDO()) && !IsDowned(character)) return;
+            }
+
+            ClaimFromUnmodded(character);
+        }
+
+        // Makes our game run a creature that is now run by the game of a player without the mod.
+        public static void ClaimFromUnmodded(Character character)
+        {
+            var nview = NView(character);
+            if (nview == null || !nview.IsValid() || nview.IsOwner() || !OwnerLacksMod(nview.GetZDO().GetOwner())) return;
+            if (!CanHold(character.transform.position)) return;
+
+            ClaimOwnership(nview);
+            if (Plugin.debugMode.Value)
+                Plugin.Logger.LogInfo($"[Protection] took over {character.m_name} from a player without the mod");
+        }
+
+        // Outside our active area the server would hand whatever we claim straight back.
+        public static bool CanHold(Vector3 position) =>
+            ZNetScene.InActiveArea(position, ZNet.instance.GetReferencePosition());
+
+        // Only a player we can see and who isn't marked counts: a tame run by the server, or by nobody, is left alone.
+        public static bool OwnerLacksMod(long owner)
+        {
+            foreach (var player in Player.GetAllPlayers())
+            {
+                if (player != Player.m_localPlayer && player.GetOwner() == owner) return !Ownership.Ownership.HasMod(player);
+            }
+            return false;
+        }
+
+        // The Protection Key switch of one tame, for when it grows up into a new animal.
+        public static void CopySwitch(Character from, Character to)
+        {
+            var fromView = NView(from);
+            var toView = NView(to);
+            if (fromView == null || !fromView.IsValid() || toView == null || !toView.IsValid()) return;
+
+            var value = fromView.GetZDO().GetInt(ProtectionKey, 0);
+            if (value != 0) toView.GetZDO().Set(ProtectionKey, value);
+        }
+
         public static void Tick()
         {
             var player = Player.m_localPlayer;
+            UpdateTames(player);
             if (player == null || !TakeInput(player) || !Plugin.toggleProtectionKey.Value.IsDown()) return;
 
             var target = HoveringCreature(player);
@@ -334,10 +450,17 @@ namespace BetterTames.Scripts.Protection
             var nview = NView(target);
             if (nview == null || !nview.IsValid()) return;
 
-            ClaimOwnership(nview);
             var zdo = nview.GetZDO();
+            if (!Ownership.Ownership.CanManage(zdo, player))
+            {
+                player.Message(MessageHud.MessageType.Center, $"{target.GetHoverName()} belongs to {Ownership.Ownership.OwnerName(zdo)}");
+                return;
+            }
+
+            ClaimOwnership(nview);
             var protect = !IsProtected(zdo);
             zdo.Set(ProtectionKey, protect ? 1 : -1);
+            Shield.Refresh(target, zdo);
             player.Message(MessageHud.MessageType.Center, $"{target.GetHoverName()} {(protect ? "protected" : "not protected")}");
         }
 
@@ -356,17 +479,23 @@ namespace BetterTames.Scripts.Protection
             _ => key.ToString()
         };
 
-        private static bool IsProtected(ZDO zdo) => zdo.GetInt(ProtectionKey, 0) switch
+        public static bool IsProtected(ZDO zdo) => zdo.GetInt(ProtectionKey, 0) switch
         {
             1 => true,
             -1 => false,
-            _ => Plugin.protectAllTames.Value
+            _ => Ownership.Ownership.ProtectedByDefault(zdo)
         };
 
-        private static bool KilledWithButcherKnife(Character character)
+        private static bool IsButcherKnifeHit(HitData? hit)
         {
-            return LastHit(character)?.GetAttacker() is Humanoid attacker && attacker.IsPlayer() &&
-                   GetCurrentWeapon(attacker)?.m_shared.m_tamedOnly == true;
+            if (hit?.GetAttacker() is not Humanoid attacker || !attacker.IsPlayer()) return false;
+            if (GetCurrentWeapon(attacker)?.m_shared.m_tamedOnly == true) return true;
+
+            // Another player's inventory isn't known here, only the item they are seen holding.
+            var nview = NView(attacker);
+            if (nview == null || !nview.IsValid() || ObjectDB.instance == null) return false;
+            var held = ObjectDB.instance.GetItemPrefab(nview.GetZDO().GetInt(ZDOVars.s_rightItem));
+            return held != null && held.TryGetComponent(out ItemDrop item) && item.m_itemData.m_shared.m_tamedOnly;
         }
     }
 }

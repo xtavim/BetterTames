@@ -25,12 +25,14 @@ namespace BetterTames
         public static ConfigEntry<int> maxCreaturesNearby;
         public static ConfigEntry<float> maxCreaturesRange;
         public static ConfigEntry<int> offspringStarChance;
+        public static ConfigEntry<bool> breedWhileFollowing;
 
         public static ConfigEntry<bool> commandAllTames;
         public static ConfigEntry<KeyboardShortcut> massFollowKey;
         public static ConfigEntry<KeyboardShortcut> massStayKey;
         public static ConfigEntry<float> massCommandRange;
         public static ConfigEntry<bool> tamesFightOwnKind;
+        public static ConfigEntry<bool> tamesDamageBuildings;
 
         public static ConfigEntry<bool> catchUpTeleport;
         public static ConfigEntry<float> catchUpDistance;
@@ -66,6 +68,11 @@ namespace BetterTames
             MinimumRequiredVersion = PluginInfo.PLUGIN_VERSION
         };
 
+        // True when the server, or the player hosting, has the mod. Its settings are then the same for every player.
+        public static bool SettingsAreShared => ZNet.instance == null || ZNet.instance.IsServer() || !configSync.IsSourceOfTruth;
+
+        public static bool IsAdmin => configSync.IsAdmin;
+
         private void Awake()
         {
             InitializeConfig();
@@ -79,6 +86,7 @@ namespace BetterTames
             Commands.Tick();
             CatchUp.Tick();
             Scripts.Protection.Protection.Tick();
+            Scripts.Protection.ServerShield.Tick();
         }
 
         private ConfigEntry<T> ConfigSync<T>(string group, string name, T value, ConfigDescription description,
@@ -143,6 +151,10 @@ namespace BetterTames
                     "Percent chance a newborn is one star above the tame giving birth, up to 2 stars. Eggs are not affected.",
                     new AcceptableValueRange<int>(0, 100)));
 
+            breedWhileFollowing = ConfigSync("4 - Breeding", "Breed While Following", false,
+                new ConfigDescription(
+                    "Tames that are following someone can breed. Off keeps followers from leaving a trail of young behind: a follower gains no love points, and one that is already pregnant gives birth once it is told to stay. A follower doesn't eat either, unless it is hurt."));
+
             tamingTime.SettingChanged += (_, _) => Tuning.ApplyAll();
             lovePoints.SettingChanged += (_, _) => Tuning.ApplyAll();
             growthTime.SettingChanged += (_, _) => Tuning.ApplyAll();
@@ -169,6 +181,10 @@ namespace BetterTames
             tamesFightOwnKind = ConfigSync("1 - General", "Tames Fight Their Own Kind", true,
                 new ConfigDescription(
                     "A tame fights wild creatures of its own kind that are in a fight, like a tamed wolf defending you from wild wolves. Calm ones, and ones you are partway through taming, are left alone. The game normally keeps them on the same side."));
+
+            tamesDamageBuildings = ConfigSync("1 - General", "Tames Damage Buildings", false,
+                new ConfigDescription(
+                    "Tames can damage what players built: buildings, boats, carts and crops. The game normally lets a tame's attacks hurt anything in the way, and a boat takes damage when it moves into a tame."));
 
             commandAllTames.SettingChanged += (_, _) => Commands.ApplyAll();
 
@@ -220,7 +236,9 @@ namespace BetterTames
 
             protectAllTames = ConfigSync("8 - Health", "Protect All Tames", true,
                 new ConfigDescription(
-                    "A tame that would die lies down to recover instead. Enemies leave it alone while it is down. A butcher knife still kills it. Individual tames can be switched with the Protection Key."));
+                    "A tame that would die lies down to recover instead. Enemies leave it alone while it is down. A butcher knife still kills it. If the server has the mod, a player without it can't kill it at all. Individual tames can be switched with the Protection Key. If the server doesn't have the mod, the setting of the tame's owner counts."));
+
+            protectAllTames.SettingChanged += (_, _) => Scripts.Protection.ServerShield.Rescan();
 
             recoveryTime = ConfigSync("8 - Health", "Recovery Time", 60,
                 new ConfigDescription(
@@ -229,7 +247,7 @@ namespace BetterTames
 
             toggleProtectionKey = ConfigSync("8 - Health", "Protection Key", new KeyboardShortcut(KeyCode.E, KeyCode.LeftAlt),
                 new ConfigDescription(
-                    "Switch protection on or off for the tame you are looking at, overriding Protect All Tames for that tame."), false);
+                    "Switch protection on or off for the tame you are looking at, overriding Protect All Tames for that tame. Only works on your own tames and ones without an owner."), false);
 
             showDownedTames = ConfigSync("8 - Health", "Show Recovering Tames", true,
                 new ConfigDescription(

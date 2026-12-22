@@ -10,6 +10,14 @@ namespace BetterTames.Scripts.Breeding
         // its one SetLevel call happens while this is set, which is how the newborn is reached.
         private static Character? birthingParent;
 
+        // For Breed While Following. A tame's saved leader is synced to everyone, unlike its AI's follow target,
+        // so its owner, its partners' owners and the hover text all agree on it.
+        public static bool PausedByFollowing(ZDO zdo) =>
+            !Plugin.breedWhileFollowing.Value && zdo.GetString(ZDOVars.s_follow).Length > 0;
+
+        public static bool PausedByFollowing(Procreation procreation) =>
+            procreation.TryGetComponent(out ZNetView nview) && nview.IsValid() && PausedByFollowing(nview.GetZDO());
+
         public static void BeginProcreate(Procreation procreation)
         {
             birthingParent = procreation.GetComponent<Character>();
@@ -23,6 +31,7 @@ namespace BetterTames.Scripts.Breeding
         public static void AdjustNewbornLevel(Character character, ref int level)
         {
             if (birthingParent == null || character == birthingParent) return;
+            Ownership.Ownership.Inherit(birthingParent, character);
             birthingParent = null;
 
             if (level >= MaxLevel) return;

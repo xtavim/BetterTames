@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BetterTames.Scripts.Breeding;
 using HarmonyLib;
 using UnityEngine;
 
@@ -79,12 +80,13 @@ namespace BetterTames.Scripts.Timers
             var procreation = character.GetComponent<Procreation>();
             if (procreation == null) return null;
 
+            var paused = Offspring.PausedByFollowing(zdo) ? " (paused)" : "";
             var conceived = zdo.GetLong(ZDOVars.s_pregnant, 0L);
             if (conceived == 0L)
-                return $"Love {zdo.GetInt(ZDOVars.s_lovePoints)}/{procreation.m_requiredLovePoints}";
+                return $"Love {zdo.GetInt(ZDOVars.s_lovePoints)}/{procreation.m_requiredLovePoints}{paused}";
 
             var left = procreation.m_pregnancyDuration - SecondsSince(conceived);
-            return left > 0 ? "Gives birth in " + Format(left) : "Giving birth";
+            return left > 0 ? "Gives birth in " + Format(left) : "Giving birth" + paused;
         }
 
         private static string? Growth(Character character, ZDO zdo)

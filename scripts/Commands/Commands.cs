@@ -51,7 +51,10 @@ namespace BetterTames.Scripts.Commands
             if (Time.time - lastMassCommand < 1f) return;
             lastMassCommand = Time.time;
 
+            // Blank while the character is being removed, which would match every tame that follows nobody.
             var name = player.GetPlayerName();
+            if (name.Length == 0) return;
+
             var range = Plugin.massCommandRange.Value;
             var count = 0;
 

@@ -1,52 +1,35 @@
-using HarmonyLib;
 using UnityEngine;
 
 namespace BetterTames.Scripts.Portals
 {
     public static class Portals
     {
-        private static readonly AccessTools.FieldRef<TeleportWorld, ZNetView> PortalView =
-            AccessTools.FieldRefAccess<TeleportWorld, ZNetView>("m_nview");
+        // How close to a portal a player has to be for their teleport to count as going through it.
+        private const float PortalReach = 5f;
 
-        private static readonly AccessTools.FieldRef<TeleportWorld, float> ExitDistance =
-            AccessTools.FieldRefAccess<TeleportWorld, float>("m_exitDistance");
-
-        public static void OnTeleport(TeleportWorld portal, Player player)
+        // The player is still standing at the portal here, the game only moves them once the screen is dark.
+        public static void OnTeleport(Player player, Vector3 exit)
         {
-            if (!Plugin.portalTeleport.Value) return;
-            if (player != Player.m_localPlayer || !player.IsTeleporting()) return;
+            if (!Plugin.portalTeleport.Value || player != Player.m_localPlayer) return;
 
-            if (!TryGetExit(portal, out var exit)) return;
+            var position = player.transform.position;
+            if (!IsAtPortal(position)) return;
 
             var range = Plugin.massCommandRange.Value;
             foreach (var character in CatchUp.CatchUp.FollowersOf(player.GetPlayerName()))
             {
-                if (Vector3.Distance(character.transform.position, player.transform.position) > range) continue;
+                if (Vector3.Distance(character.transform.position, position) > range) continue;
 
-                var position = CatchUp.CatchUp.MoveTo(character, exit);
-
-                // The tame's zone unloads seconds before the destination loads, so its position is written
-                // straight to the ZDO as well rather than relying on the move reaching it before then.
-                var nview = character.GetComponent<ZNetView>();
-                if (nview != null && nview.IsValid() && nview.IsOwner()) nview.GetZDO().SetPosition(position);
+                CatchUp.CatchUp.MoveTo(character, exit);
             }
         }
 
-        // Same exit point vanilla teleports the player to: the far portal, pushed out its own exit
-        // distance and lifted a meter.
-        private static bool TryGetExit(TeleportWorld portal, out Vector3 exit)
+        private static bool IsAtPortal(Vector3 position)
         {
-            exit = Vector3.zero;
+            foreach (var portal in Object.FindObjectsByType<TeleportWorld>(FindObjectsSortMode.None))
+                if (Vector3.Distance(portal.transform.position, position) <= PortalReach) return true;
 
-            var nview = PortalView(portal);
-            if (nview == null || !nview.IsValid()) return false;
-
-            var target = ZDOMan.instance.GetZDO(nview.GetZDO().GetConnectionZDOID(ZDOExtraData.ConnectionType.Portal));
-            if (target == null) return false;
-
-            var rotation = target.GetRotation();
-            exit = target.GetPosition() + rotation * Vector3.forward * ExitDistance(portal) + Vector3.up;
-            return true;
+            return false;
         }
     }
 }

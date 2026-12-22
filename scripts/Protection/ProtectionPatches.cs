@@ -14,9 +14,9 @@ namespace BetterTames.Scripts.Protection
         }
 
         [HarmonyPrefix, HarmonyPatch(typeof(Character), "ApplyDamage")]
-        private static bool Character_ApplyDamage_Prefix(Character __instance)
+        private static bool Character_ApplyDamage_Prefix(Character __instance, HitData hit)
         {
-            return !Protection.IsDowned(__instance);
+            return !Protection.BlocksDamage(__instance, hit);
         }
 
         // Breeding runs on its own timer, apart from the AI, and never checks for sleep.
