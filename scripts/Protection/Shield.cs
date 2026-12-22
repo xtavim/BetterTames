@@ -114,7 +114,7 @@ namespace BetterTames.Scripts.Protection
 
         // Summons come and go with their summoner, so they are left as the game made them.
         private static bool Wanted(Character character, ZDO zdo) =>
-            Plugin.SettingsAreShared && character.IsTamed() && character.TryGetComponent(out MonsterAI _) &&
+            Plugin.SettingsAreShared && character.IsTamed() && Protection.CanProtect(character) &&
             character.TryGetComponent(out Tameable tameable) && tameable.m_unsummonDistance <= 0f &&
             Protection.IsProtected(zdo);
     }

@@ -7,7 +7,17 @@ namespace BetterTames.Scripts.Leveling
 {
     public static class Leveling
     {
-        private const int MaxLevel = 3;
+        // A level is one more than the stars. Loot doubles with each one.
+        private const int LootLevelCap = 3;
+
+        // What the game gives a creature with 2 stars. Every star adds half of the normal damage.
+        private const float DamageCap = 2f;
+
+        // Doubling any further overflows. The game never drops more than 100 of an item anyway.
+        private const int HighestLootLevel = 20;
+
+        public static int MaxLevel => Mathf.Max(1, Plugin.maxStars.Value) + 1;
+
         private const string KillRpc = "BetterTames_Kill";
 
         private static readonly AccessTools.FieldRef<Character, ZNetView> NView =
@@ -66,6 +76,15 @@ namespace BetterTames.Scripts.Leveling
             killer.SetLevel(level + 1);
             if (Plugin.healOnStarUp.Value) SetHealth(killer, GetMaxHealth(killer));
         }
+
+        public static int LootLevel(Character character)
+        {
+            var level = character.GetLevel();
+            return character.IsTamed() ? Mathf.Min(level, Plugin.capStarLoot.Value ? LootLevelCap : HighestLootLevel) : level;
+        }
+
+        public static float DamageFactor(Character character, float factor) =>
+            Plugin.capStarDamage.Value && character.IsTamed() ? Mathf.Min(factor, DamageCap) : factor;
 
         // The game reads a creature's level once, when it loads. Without this a star gained in one player's game
         // doesn't show in the others, and is lost if one of those runs the tame when it gains its next one.

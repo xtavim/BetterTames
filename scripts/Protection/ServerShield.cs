@@ -132,7 +132,7 @@ namespace BetterTames.Scripts.Protection
             if (ZNetScene.instance == null) return false;
 
             var prefab = ZNetScene.instance.GetPrefab(prefabHash);
-            pet = prefab != null && prefab.TryGetComponent(out MonsterAI _) &&
+            pet = prefab != null && Protection.CanProtect(prefab.transform) &&
                   prefab.TryGetComponent(out Tameable tameable) && tameable.m_unsummonDistance <= 0f;
             PetPrefabs[prefabHash] = pet;
             return pet;

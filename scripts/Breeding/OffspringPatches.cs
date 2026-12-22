@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Reflection.Emit;
 using HarmonyLib;
 
 namespace BetterTames.Scripts.Breeding
@@ -30,6 +32,22 @@ namespace BetterTames.Scripts.Breeding
         private static void Procreation_Procreate_Finalizer()
         {
             Offspring.EndProcreate();
+        }
+
+        // The only quality this sets is that of the egg. Patching SetQuality itself would also catch the egg loading.
+        [HarmonyTranspiler, HarmonyPatch(typeof(Procreation), "Procreate")]
+        private static IEnumerable<CodeInstruction> Procreation_Procreate_Transpiler(IEnumerable<CodeInstruction> instructions)
+        {
+            var setQuality = AccessTools.Method(typeof(ItemDrop), nameof(ItemDrop.SetQuality));
+            foreach (var instruction in instructions)
+            {
+                if (instruction.Calls(setQuality))
+                {
+                    instruction.opcode = OpCodes.Call;
+                    instruction.operand = AccessTools.Method(typeof(Offspring), nameof(Offspring.LayEgg));
+                }
+                yield return instruction;
+            }
         }
 
         [HarmonyPrefix, HarmonyPatch(typeof(Character), "SetLevel")]

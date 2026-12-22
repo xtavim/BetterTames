@@ -60,7 +60,8 @@ namespace BetterTames.Scripts.CatchUp
             var moved = 0;
             foreach (var character in FollowersOf(localPlayer.GetPlayerName()))
             {
-                if (Vector3.Distance(character.transform.position, localPlayer.transform.position) > Plugin.catchUpDistance.Value &&
+                var distance = Vector3.Distance(character.transform.position, localPlayer.transform.position);
+                if (distance > Plugin.catchUpDistance.Value && !Commands.AttackOrders.IsBusy(character, distance) &&
                     CanReach(character, localPlayer))
                     MoveTo(character, localPlayer, moved++);
             }
@@ -202,6 +203,8 @@ namespace BetterTames.Scripts.CatchUp
 
         private static void Place(Character character, Vector3 position)
         {
+            Commands.AttackOrders.End(character);
+
             // A tame near another player can still be run by them, and only its owner's move sticks.
             var nview = character.GetComponent<ZNetView>();
             if (nview != null && nview.IsValid())

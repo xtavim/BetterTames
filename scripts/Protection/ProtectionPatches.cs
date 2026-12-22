@@ -79,6 +79,9 @@ namespace BetterTames.Scripts.Protection
                     __result = true;
             }
 
+            // Told to attack it, so also one of its own kind, or a dverger, that did nothing.
+            if (!__result && a != null && b != null && (Commands.AttackOrders.Has(a, b) || Commands.AttackOrders.Has(b, a))) __result = true;
+
             // An enemy already attacking a downed tame drops it on its next AI tick, because vanilla clears any
             // target that is no longer an enemy, and none picks it as a new target.
             if (__result && (Protection.IsDowned(a) || Protection.IsDowned(b))) __result = false;

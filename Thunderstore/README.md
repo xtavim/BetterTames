@@ -10,6 +10,7 @@ A taming overhaul. Tames recover instead of dying, come with you through portals
 - It gets up at full health after 60 seconds **[Configurable]**
 - While recovering it takes no damage, enemies ignore it, and it doesn't eat or breed
 - A butcher knife still kills it, and finishes off a recovering tame in one hit
+- Creatures that only last a short time, like summoned roots, aren't protected and disappear as usual
 - **Left Alt + E** turns protection on or off for the tame you are looking at **[Configurable]**
 - With the mod on the server, protected tames can't be killed by players without the mod, or while no one with the mod is around
 - Every tame has an owner: whoever tamed it, or the first player it follows. Only the owner, the host and server admins can switch its protection
@@ -37,6 +38,7 @@ A taming overhaul. Tames recover instead of dying, come with you through portals
 
 - **Left Alt + F**: tames within 30m follow you **[Configurable]**
 - **Left Alt + G**: tames following you stay **[Configurable]**
+- **Left Alt + Y**: tames following you attack the creature you are looking at, up to 50m away. Look at nothing and press it again to call them back **[Configurable]**
 - Any tame can be told to follow or stay, not only the ones the game allows **[Configurable]**
 
 ### 🥩 Taming
@@ -48,7 +50,7 @@ A taming overhaul. Tames recover instead of dying, come with you through portals
 - A tame gets pregnant after 3 love points **[Configurable]**
 - Breeding stops when 6 of the same kind are within 10m **[Configurable]**
 - Offspring grow up in 30 minutes **[Configurable]**
-- A newborn has a 25% chance to be one star above its parent, up to 2 stars **[Configurable]**
+- A newborn or an egg has a 25% chance to be one star above its parent, up to 2 stars **[Configurable]**
 - A recovering tame doesn't breed, and doesn't count as a partner
 - Tames that are following someone don't breed until told to stay **[Configurable]**. They don't eat either, unless they are hurt, since a hungry tame doesn't heal
 
@@ -57,6 +59,9 @@ A taming overhaul. Tames recover instead of dying, come with you through portals
 - A tame that kills an enemy has a 10% chance to gain a star, up to 2 stars **[Configurable]**
 - +5% for each star the enemy has over the tame **[Configurable]**
 - A tame that gains a star is healed to full **[Configurable]**
+- Raise **Max Stars** as high as you like. From 3 stars up, each star has its own color, on wild creatures too, except hens **[Configurable]**
+- The stars next to a health bar show as one star and a number
+- Above 2 stars, tames get more health, but don't drop more loot, deal more damage or grow bigger **[Configurable]**
 
 ### 🍖 Feeding
 
@@ -115,7 +120,7 @@ Everything below can be changed in-game with Configuration Manager, or in `BepIn
 | Growth Time | 30 | Minutes for offspring to grow up |
 | Crowd Limit | 6 | Breeding stops when this many of the same kind are nearby |
 | Crowd Range | 10 | Meters the crowd limit counts |
-| Offspring Star Chance | 25 | Percent chance a newborn gets an extra star |
+| Offspring Star Chance | 25 | Percent chance a newborn or an egg gets an extra star |
 | Breed While Following | **Off** | On lets tames breed while they follow someone |
 
 ### Commands
@@ -125,7 +130,8 @@ Everything below can be changed in-game with Configuration Manager, or in `BepIn
 | Command Any Tame | On | Any tame can follow or stay |
 | Follow All Key | Left Alt + F | Tames near you follow you |
 | Stay All Key | Left Alt + G | Tames following you stay |
-| Follow/Stay All Range | 30 | Meters those keys reach |
+| Attack Key | Left Alt + Y | Tames following you attack what you are looking at |
+| Follow/Stay All Range | 30 | Meters those keys reach your tames |
 
 ### Teleport
 
@@ -141,10 +147,36 @@ Everything below can be changed in-game with Configuration Manager, or in `BepIn
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| Max Stars | 2 | Most stars a tame can gain or be born with, and the most the `spawn` command gives. No upper limit |
+| Star Colors | 10 colors | Color for each number of stars, see below |
+| Cap Star Loot | On | Off doubles the loot with every star above 2 too |
+| Cap Star Damage | On | Off makes tames deal more damage with every star above 2 too |
+| Cap Star Size | On | Off makes creatures bigger with every star above 2 too |
 | Gain Stars From Kills | On | Tames can gain a star from kills |
 | Star Chance | 10 | Percent chance per kill |
 | Bonus Chance Per Star | 5 | Percent added per star the enemy has over the tame |
 | Heal On New Star | On | Heal to full on a new star |
+
+**Star Colors** is a list of `stars:color`. The default is:
+
+```
+1:vanilla
+2:vanilla
+3:#F0B038
+4:#FF4740
+5:#9850FF
+6:#3F7BFF
+7:#4CD94C
+8:#3FE0E0
+9:#FF6EC0
+10:#FFFFFF
+11:#FF7A1F
+12:#2A2A2A
+```
+
+- Colors are hex codes. `vanilla` keeps the game's own look
+- Change any of them, or add more, like `13:#00FF00`. Stars that aren't listed use the one before them
+- Configuration Manager shows one per line. In the config file they are separated by spaces: `1:vanilla 2:vanilla 3:#F0B038`
 
 ### Health
 
@@ -176,10 +208,6 @@ Everything below can be changed in-game with Configuration Manager, or in `BepIn
 - Works with most mods that add or change creatures, as long as they follow Valheim's normal mechanics. Mods that replace how creatures behave, such as their AI, taming, breeding or damage, can break some features for those creatures.
 - Install it on the server to sync settings with ServerSync. The server's values win while **Lock Configuration** is on.
 - Safe to remove at any time. Tames keep their stars, and everything else goes back to vanilla the next time the world loads.
-
-## Planned for 1.0
-
-- 🎯 A key to send your tames after what you are looking at
 
 ## Changelog
 

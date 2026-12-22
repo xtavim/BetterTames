@@ -142,7 +142,7 @@ namespace BetterTames.Scripts.Protection
         public static bool TryDown(Character character)
         {
             if (!character.IsTamed() || GetHealth(character) > 0f) return false;
-            if (!character.TryGetComponent(out MonsterAI monsterAI)) return false;
+            if (!CanProtect(character) || !character.TryGetComponent(out MonsterAI monsterAI)) return false;
 
             var nview = NView(character);
             if (nview == null || !nview.IsValid() || !nview.IsOwner()) return false;
@@ -258,7 +258,7 @@ namespace BetterTames.Scripts.Protection
         // Added after vanilla's own [E] Pet / [Shift + E] Rename prompts, in the same style.
         public static string AddPrompt(Character character, string hoverText)
         {
-            if (hoverText.Length == 0 || !character.IsTamed() || !character.TryGetComponent(out MonsterAI _)) return hoverText;
+            if (hoverText.Length == 0 || !character.IsTamed() || !CanProtect(character)) return hoverText;
 
             var nview = NView(character);
             if (nview == null || !nview.IsValid()) return hoverText;
@@ -307,7 +307,7 @@ namespace BetterTames.Scripts.Protection
             }
 
             Downed.Remove(character);
-            return IsProtected(zdo) ? ProtectedColor : null;
+            return CanProtect(character) && IsProtected(zdo) ? ProtectedColor : null;
         }
 
         // Vanilla's hover skips sleeping creatures so sleeping monsters don't give themselves away, which
@@ -445,7 +445,7 @@ namespace BetterTames.Scripts.Protection
             if (player == null || !TakeInput(player) || !Plugin.toggleProtectionKey.Value.IsDown()) return;
 
             var target = HoveringCreature(player);
-            if (target == null || !target.IsTamed() || !target.TryGetComponent(out MonsterAI _)) return;
+            if (target == null || !target.IsTamed() || !CanProtect(target)) return;
 
             var nview = NView(target);
             if (nview == null || !nview.IsValid()) return;
@@ -478,6 +478,11 @@ namespace BetterTames.Scripts.Protection
             KeyCode.LeftControl or KeyCode.RightControl => "Ctrl",
             _ => key.ToString()
         };
+
+        // Creatures that only last a while, like summoned roots, are hit with deadly damage every second once their
+        // time is up. Saved from that, they would lie down again each time they got up.
+        public static bool CanProtect(Component creature) =>
+            creature.TryGetComponent(out MonsterAI _) && !creature.TryGetComponent(out CharacterTimedDestruction _);
 
         public static bool IsProtected(ZDO zdo) => zdo.GetInt(ProtectionKey, 0) switch
         {

@@ -30,6 +30,7 @@ namespace BetterTames
         public static ConfigEntry<bool> commandAllTames;
         public static ConfigEntry<KeyboardShortcut> massFollowKey;
         public static ConfigEntry<KeyboardShortcut> massStayKey;
+        public static ConfigEntry<KeyboardShortcut> attackKey;
         public static ConfigEntry<float> massCommandRange;
         public static ConfigEntry<bool> tamesFightOwnKind;
         public static ConfigEntry<bool> tamesDamageBuildings;
@@ -40,6 +41,11 @@ namespace BetterTames
         public static ConfigEntry<bool> bigTamesEnterDungeons;
         public static ConfigEntry<bool> portalTeleport;
 
+        public static ConfigEntry<int> maxStars;
+        public static ConfigEntry<string> starColors;
+        public static ConfigEntry<bool> capStarLoot;
+        public static ConfigEntry<bool> capStarDamage;
+        public static ConfigEntry<bool> capStarSize;
         public static ConfigEntry<bool> starUpOnKill;
         public static ConfigEntry<int> starUpBaseChance;
         public static ConfigEntry<int> starUpBonusPerStar;
@@ -148,7 +154,7 @@ namespace BetterTames
 
             offspringStarChance = ConfigSync("4 - Breeding", "Offspring Star Chance", 25,
                 new ConfigDescription(
-                    "Percent chance a newborn is one star above the tame giving birth, up to 2 stars. Eggs are not affected.",
+                    "Percent chance a newborn is one star above the tame giving birth, up to Max Stars. An egg gets it when it is laid.",
                     new AcceptableValueRange<int>(0, 100)));
 
             breedWhileFollowing = ConfigSync("4 - Breeding", "Breed While Following", false,
@@ -173,9 +179,13 @@ namespace BetterTames
                 new ConfigDescription(
                     "Every tame in range that is following you stays where it is."), false);
 
+            attackKey = ConfigSync("5 - Commands", "Attack Key", new KeyboardShortcut(KeyCode.Y, KeyCode.LeftAlt),
+                new ConfigDescription(
+                    "Every tame in range that is following you attacks the creature you are looking at, up to 50m away. Press it while looking at nothing to call them back."), false);
+
             massCommandRange = ConfigSync("5 - Commands", "Follow/Stay All Range", 30f,
                 new ConfigDescription(
-                    "How far, in meters, the Follow All and Stay All keys reach.",
+                    "How far, in meters, the Follow All, Stay All and Attack keys reach your tames.",
                     new AcceptableValueRange<float>(5f, 100f)));
 
             tamesFightOwnKind = ConfigSync("1 - General", "Tames Fight Their Own Kind", true,
@@ -209,9 +219,35 @@ namespace BetterTames
                 new ConfigDescription(
                     "Tames following you near a portal come through it with you. The game normally leaves them behind."));
 
+            maxStars = ConfigSync("7 - Leveling", "Max Stars", 2,
+                new ConfigDescription(
+                    "The most stars a tame can gain from kills or be born with, and the most the spawn command gives. Can be as high as you like. Every star makes a tame stronger. Tames that already have more keep them."));
+
+            starColors = ConfigSync("7 - Leveling", "Star Colors", StarLooks.DefaultColors,
+                new ConfigDescription(
+                    "The color of a creature for each number of stars, tame or wild, as stars:color. Colors are hex codes, like #FF0000 for red, or vanilla for the game's own look. Add or change as many as you like. Stars that aren't listed use the one before them. In the config file they are separated by spaces.",
+                    null, new ConfigurationManagerAttributes()));
+
+            starColors.SettingChanged += (_, _) => StarLooks.LoadColors();
+            StarLooks.LoadColors();
+
+            capStarLoot = ConfigSync("7 - Leveling", "Cap Star Loot", true,
+                new ConfigDescription(
+                    "Tames with more than 2 stars drop as much as one with 2, which is 4 times the normal amount. Off doubles it with every star: 32 times at 5 stars, and never more than 100 of one item."));
+
+            capStarDamage = ConfigSync("7 - Leveling", "Cap Star Damage", true,
+                new ConfigDescription(
+                    "Tames with more than 2 stars deal as much damage as one with 2, which is double the normal amount. Off adds 50% of the normal damage with every star: 3.5 times at 5 stars. Health always goes up."));
+
+            capStarSize = ConfigSync("7 - Leveling", "Cap Star Size", true,
+                new ConfigDescription(
+                    "Creatures with more than 2 stars are as big as one with 2. Off makes them 10% bigger with every star."));
+
+            capStarSize.SettingChanged += (_, _) => StarLooks.RefreshAll();
+
             starUpOnKill = ConfigSync("7 - Leveling", "Gain Stars From Kills", true,
                 new ConfigDescription(
-                    "A tame has a chance to gain a star whenever it kills an enemy, up to 2 stars. The chance is higher the more stars the enemy has over the tame; killing something the same star or lower gives no bonus."));
+                    "A tame has a chance to gain a star whenever it kills an enemy, up to Max Stars. The chance is higher the more stars the enemy has over the tame; killing something the same star or lower gives no bonus."));
 
             starUpBaseChance = ConfigSync("7 - Leveling", "Star Chance", 10,
                 new ConfigDescription(
@@ -277,5 +313,13 @@ namespace BetterTames
             Config.SaveOnConfigSet = true;
             Config.Save();
         }
+    }
+
+    // Read by Configuration Manager, by this name. A config file can't hold line breaks, so the list is saved with
+    // spaces and shown in the menu with one entry per line.
+    internal sealed class ConfigurationManagerAttributes
+    {
+        public System.Func<object, string> ObjToStr = value => ((string)value).Replace(' ', '\n');
+        public System.Func<string, object> StrToObj = text => text.Replace('\n', ' ');
     }
 }

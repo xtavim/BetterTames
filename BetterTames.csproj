@@ -129,6 +129,7 @@
         <Compile Include="scripts\Timers\TimerPatches.cs" />
         <Compile Include="scripts\Tuning\Tuning.cs" />
         <Compile Include="scripts\Tuning\TuningPatches.cs" />
+        <Compile Include="scripts\Commands\AttackOrders.cs" />
         <Compile Include="scripts\Commands\Commands.cs" />
         <Compile Include="scripts\Commands\CommandPatches.cs" />
         <Compile Include="scripts\CatchUp\CatchUp.cs" />
@@ -137,8 +138,12 @@
         <Compile Include="scripts\CatchUp\ShipSide.cs" />
         <Compile Include="scripts\Portals\Portals.cs" />
         <Compile Include="scripts\Portals\PortalPatches.cs" />
+        <Compile Include="scripts\Leveling\CorpseLooks.cs" />
         <Compile Include="scripts\Leveling\Leveling.cs" />
         <Compile Include="scripts\Leveling\LevelingPatches.cs" />
+        <Compile Include="scripts\Leveling\SpawnCommand.cs" />
+        <Compile Include="scripts\Leveling\StarIcons.cs" />
+        <Compile Include="scripts\Leveling\StarLooks.cs" />
         <Compile Include="scripts\Feeding\Feeding.cs" />
         <Compile Include="scripts\Feeding\FeedingPatches.cs" />
         <Compile Include="scripts\Harmless\Harmless.cs" />

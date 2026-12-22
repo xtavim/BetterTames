@@ -4,8 +4,6 @@ namespace BetterTames.Scripts.Breeding
 {
     public static class Offspring
     {
-        private const int MaxLevel = 3;
-
         // The parent whose Procreate is running. The newborn only exists as a local inside that method, but
         // its one SetLevel call happens while this is set, which is how the newborn is reached.
         private static Character? birthingParent;
@@ -34,8 +32,13 @@ namespace BetterTames.Scripts.Breeding
             Ownership.Ownership.Inherit(birthingParent, character);
             birthingParent = null;
 
-            if (level >= MaxLevel) return;
-            if (Random.Range(0f, 100f) < Plugin.offspringStarChance.Value) level++;
+            level = RollForStar(level);
         }
+
+        // An egg keeps its level as its quality, and what hatches from it gets that level.
+        public static void LayEgg(ItemDrop egg, int level) => egg.SetQuality(RollForStar(level));
+
+        private static int RollForStar(int level) =>
+            level < Leveling.Leveling.MaxLevel && Random.Range(0f, 100f) < Plugin.offspringStarChance.Value ? level + 1 : level;
     }
 }

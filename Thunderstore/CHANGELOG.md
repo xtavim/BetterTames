@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.0
+
+- Left Alt + Y sends the tames that follow you after the creature you are looking at. Press it while looking at nothing to call them back
+- Added Max Stars, to let tames gain or be born with more than 2 stars. There is no upper limit
+- Eggs can get an extra star when they are laid, like other newborns
+- The spawn command follows Max Stars, instead of always stopping at 8 stars
+- Creatures with more than 2 stars, tame or wild, have a color for each star, except hens. Comes with 10 colors, which you can change or add to with Star Colors
+- Dead creatures keep the size and color of their stars
+- The stars next to a health bar are now one star and a number, for every creature
+- Loot, damage and size stop going up at 2 stars. Can be turned off with Cap Star Loot, Cap Star Damage and Cap Star Size
+- Fixed creatures that only last a short time, like summoned roots, lying down again every time they got up. They are no longer protected and disappear when their time is up
+
 ## 0.10.0
 
 - Protected tames can't be killed by players without the mod, or while you are away, when the server or host has the mod

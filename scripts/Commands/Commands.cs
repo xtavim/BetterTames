@@ -42,6 +42,7 @@ namespace BetterTames.Scripts.Commands
 
             if (Plugin.massFollowKey.Value.IsDown()) MassCommand(player, follow: true);
             else if (Plugin.massStayKey.Value.IsDown()) MassCommand(player, follow: false);
+            else if (Plugin.attackKey.Value.IsDown()) AttackOrders.Send(player);
         }
 
         private static void MassCommand(Player player, bool follow)
