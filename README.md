@@ -167,7 +167,7 @@ Everything below can be changed in-game with Configuration Manager, or in `BepIn
 
 ## Compatibility
 
-- Requires **BepInExPack Valheim 5.4.2350** or newer.
+- Requires **BepInExPack Valheim 5.4.2360** or newer.
 - In multiplayer, every player should install it. Each creature is run by one nearby player's game, and only gets these features if that player has the mod.
 - When someone with the mod is near a tame, their game takes it over from players without the mod and it gets all the mod's features, unless someone without the mod is riding it. The same goes for an enemy their tame is fighting, so the kill can count for a star.
 - **Install it on the server too.** With the mod on the server, or on the player hosting, a protected tame can't die in the game of a player without the mod. To them it is a normal tame with a full health bar that never goes down and can't be butchered. Without it on the server, a tame can die for good when only players without the mod are near it.
